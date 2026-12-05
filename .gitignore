@@ -1,0 +1,4 @@
+*.out
+.Rhistory
+.RData
+__pycache__/

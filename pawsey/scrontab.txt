@@ -1,0 +1,20 @@
+## daily refresh of trend.t2m on Setonix. Times are Setonix local (AWST).
+## A scrontab FRAGMENT: never `scrontab` this file directly (that replaces
+## the whole per-user crontab). Select it and install with scron from
+## AustralianAntarcticDivision/trend (tools/scron):
+##   scron enable NN-trend.t2m <this file>; scron diff; scron install
+## ARCO-ERA5 updated at ~06:15 UTC (14:15 AWST) when checked on
+## 2026-12-05; this runs two hours after. A normal day reduces one day
+## (24 hourly reads) and sums it; once a month ~30 days turn final and
+## are recomputed. Resources are a first guess: check MaxRSS with
+##   sacct -j <jobid> --format=JobID,Elapsed,MaxRSS
+## after the first runs and adjust.
+#SCRON --job-name=t2m-daily
+#SCRON --account=pawsey1362
+#SCRON --partition=work
+#SCRON --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=32G
+#SCRON --time=03:00:00
+## code in $MYSOFTWARE/trend.t2m (persistent), work files in WORK (config.sh)
+#SCRON --chdir=/software/projects/pawsey1362/mdsumner/trend.t2m
+#SCRON --output=/scratch/pawsey1362/mdsumner/trend-t2m/t2m-daily-%j.out
+23 16 * * * REDUCE_WORKERS=16 WORKERS=8 bash -l pawsey/daily.sh
