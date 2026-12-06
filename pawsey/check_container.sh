@@ -12,7 +12,7 @@ ZARR='ZARR:"/vsicurl/https://storage.googleapis.com/gcp-public-data-arco-era5/ar
 t "singularity"        $RUN true
 t "R + libpaths"       $RUN Rscript -e 'cat(.libPaths(), sep=" | ")'
 t "arrow then grist"   $RUN Rscript -e 'library(arrow); library(grist); v <- format(packageVersion("grist")); if (!"chunk" %in% names(formals(backfill))) stop("grist ", v, " from ", dirname(find.package("grist")), " has no backfill(chunk=): setup.sh (run by onboard.sh) installs main into T2M_LIB"); cat("grist", v, "chunk: TRUE")'
-t "R remotes"          $RUN Rscript -e 'cat("remotes", format(packageVersion("remotes")))'
+t "grist source"       curl -fsSL -o /dev/null -w '%{http_code}' "https://github.com/${GRIST_REF%%@*}/archive/main.tar.gz"
 t "R site export"      $RUN Rscript -e 'p <- c("s2", "jsonlite", "lubridate", "tibble"); cat(paste(p, vapply(p, function(x) format(packageVersion(x)), "")), sep = ", ")'
 t "python gdal numpy"  $RUN python3 -c "from osgeo import gdal; import numpy; print('GDAL', gdal.__version__, 'numpy', numpy.__version__, 'Zarr', gdal.GetDriverByName('Zarr') is not None, 'COG', gdal.GetDriverByName('COG') is not None)"
 ## the read that matters: one hourly ERA5 chunk (blosc-compressed) through GDAL's Zarr driver

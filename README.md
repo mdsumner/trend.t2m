@@ -61,7 +61,8 @@ months later), and grist then recomputes the day.
    It is the sums' provenance, so keep it stable.
 3. **Sum** (`pawsey/grist_run.R`). R with grist (main, in its own library
    `$MYSOFTWARE/r-lib-trend-t2m`), arrow, s2, vapour, vaster, dplyr and
-   mirai. Uses trend.sst's level-5 registry and cos-latitude weights; the
+   mirai. `pawsey/setup.sh` installs grist from GitHub's source archive
+   (`GRIST_REF=owner/repo@ref` pins it), so no GitHub token is needed. Uses trend.sst's level-5 registry and cos-latitude weights; the
    pole rows weigh ~0, as in Copernicus's own means.
 4. **Publish** (`pawsey/backfill.sh`). Sums, mapping, catalogs and
    `manifest.json` go to Acacia; then the whole record is checked against
