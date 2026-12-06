@@ -110,7 +110,12 @@ def read_hour(arr, i):
 
 
 def write_cog(path, x, tags):
+    """Write under a temporary name of this process's own, read it back,
+    and only then give it its real name. A reader (or rclone) never sees
+    a partial file, and two writers of one day (two reduce runs at once,
+    which reduce.sh's lock prevents) never write into the same file."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    v = (x - K0).astype(np.float32)
     mem = gdal.GetDriverByName("MEM").Create("", NX, NY, 1, gdal.GDT_Float32)
     mem.SetGeoTransform(GT)
     srs = osr.SpatialReference()
@@ -118,13 +123,19 @@ def write_cog(path, x, tags):
     mem.SetProjection(srs.ExportToWkt())
     mem.SetMetadata(tags)
     b = mem.GetRasterBand(1)
-    b.WriteArray((x - K0).astype(np.float32))
+    b.WriteArray(v)
     b.SetUnitType("degC")
-    tmp = path + ".tmp"
-    gdal.GetDriverByName("COG").CreateCopy(
-        tmp, mem, options=["COMPRESS=DEFLATE", "PREDICTOR=3",
-                           "BLOCKSIZE=512", "OVERVIEWS=NONE"])
-    os.replace(tmp, path)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    try:
+        gdal.GetDriverByName("COG").CreateCopy(
+            tmp, mem, options=["COMPRESS=DEFLATE", "PREDICTOR=3",
+                               "BLOCKSIZE=512", "OVERVIEWS=NONE"]).Close()
+        if not np.array_equal(gdal.Open(tmp).ReadAsArray(), v):
+            raise RuntimeError(f"{os.path.basename(path)} does not read back as written")
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
 
 
 def reduce_day(job):

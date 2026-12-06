@@ -105,6 +105,11 @@ Read the ORACLE lines in `t2m-onboard-<jobid>.out` and look at
     sbatch pawsey/reduce.sh             # 1979 -> now; rerun until "0 days to do"
     sbatch pawsey/backfill.sh           # sums for every date, publish, Climate Pulse check
 
+One reduce runs at a time on a `WORK`: a second (or the daily job)
+reports the one running and stops, and the running one publishes the
+days. `pawsey/check_daily.py` checks given days' files, staged or
+published (every tile present and readable, values plausible).
+
 Then the site. Its data are pushed from Setonix, unattended in the
 daily job, so first give the clone a credential that needs no prompt: a
 deploy key with write access and an SSH host alias, as the siblings

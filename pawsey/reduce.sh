@@ -21,6 +21,28 @@ from=${1:-$START}
 to=${2:-$(date -u +%F)}
 D=$WORK/daily
 mkdir -p "$D"
+## one reduce at a time per WORK. Two at once both plan from the bucket
+## before either publishes, so they reduce the same days: wasted work,
+## and (before each writer had its own temporary file) a FAIL in one log
+## with a possibly mangled file from the other. The lock is a symlink
+## naming its owner (made atomically, across nodes on Lustre); a lock
+## whose owner has gone is taken over. A second run, such as the daily
+## job during a long backfill, says so and stops: the running one
+## publishes the days.
+L=$WORK/reduce.lock
+me="${SLURM_JOB_ID:-none} $(hostname) $$"
+if ! ln -s -- "$me" "$L" 2>/dev/null; then
+  read -r j h p <<< "$(readlink "$L")"
+  if { [ "$j" != none ] && [ -n "$(squeue -h -j "$j" -o %i 2>/dev/null)" ]; } ||
+     { [ "$j" = none ] && [ "$h" = "$(hostname)" ] && kill -0 "$p" 2>/dev/null; }; then
+    echo "another reduce is running on $WORK (job $j on $h): not starting"
+    exit 0
+  fi
+  echo "taking over the lock of a reduce that has gone (job $j on $h)"
+  rm -f "$L"; ln -s -- "$me" "$L"
+fi
+trap 'rm -f "$L"' EXIT
+find "$D" -name "*.tmp" -delete      # left by killed runs; no other writer now
 rclone lsf -R --files-only --include "*.tif" "$BUCKET/daily/" > "$WORK/daily-listing.txt" 2>/dev/null || : > "$WORK/daily-listing.txt"
 echo "bucket holds $(wc -l < "$WORK/daily-listing.txt") daily files"
 st=0
