@@ -3,14 +3,15 @@
 ## deployment needs? On a login node, from the repo root:
 ##   bash pawsey/check_container.sh
 ## Each line prints OK or FAIL; paste the lot back. "arrow then grist"
-## fails until pawsey/setup.sh has installed grist.
+## fails until pawsey/setup.sh (run by onboard.sh) has installed grist
+## main into T2M_LIB; R leaves T2M_LIB off .libPaths() until it exists.
 source "$(dirname "$0")/config.sh"
 echo "RUN=$RUN"; echo "R_LIBS_USER=${R_LIBS_USER:-}"
 t() { local lab=$1; shift; if out=$("$@" 2>&1); then echo "OK   $lab: $(echo "$out" | tail -1)"; else echo "FAIL $lab: $(echo "$out" | tail -3 | tr '\n' ' ')"; fi; }
 ZARR='ZARR:"/vsicurl/https://storage.googleapis.com/gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3"'
 t "singularity"        $RUN true
 t "R + libpaths"       $RUN Rscript -e 'cat(.libPaths(), sep=" | ")'
-t "arrow then grist"   $RUN Rscript -e 'library(arrow); library(grist); cat("grist", format(packageVersion("grist")), "chunk:", "chunk" %in% names(formals(backfill)))'
+t "arrow then grist"   $RUN Rscript -e 'library(arrow); library(grist); v <- format(packageVersion("grist")); if (!"chunk" %in% names(formals(backfill))) stop("grist ", v, " from ", dirname(find.package("grist")), " has no backfill(chunk=): setup.sh (run by onboard.sh) installs main into T2M_LIB"); cat("grist", v, "chunk: TRUE")'
 t "R remotes"          $RUN Rscript -e 'cat("remotes", format(packageVersion("remotes")))'
 t "python gdal numpy"  $RUN python3 -c "from osgeo import gdal; import numpy; print('GDAL', gdal.__version__, 'numpy', numpy.__version__, 'Zarr', gdal.GetDriverByName('Zarr') is not None, 'COG', gdal.GetDriverByName('COG') is not None)"
 ## the read that matters: one hourly ERA5 chunk (blosc-compressed) through GDAL's Zarr driver
