@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trend.t2m - method</title>
+<link rel="stylesheet" href="kit/trend.css">
+<script src="kit/records.js"></script>
+<script src="site.js"></script>
+</head>
+<body>
+<div class="viz-root prose"><div class="wrap">
+<header class="trend"></header><script src="kit/shell.js"></script>
+<p class="sub">How ERA5's hourly 2 m air temperature becomes the daily
+fields and the cell sums everything on this site is computed from.</p>
+
+<h2>The source</h2>
+<p>ERA5 is ECMWF's global reanalysis for the Copernicus Climate Change
+Service: hourly fields from 1940 to about a week ago on a 0.25&deg;
+grid (1440 &times; 721 points), made by assimilating observations
+into a weather model. Its 2 m temperature is the air temperature two
+metres above land, sea or ice. This record reads the hourly
+<i>analysed</i> 2 m temperature from
+<a href="https://github.com/google-research/arco-era5">ARCO-ERA5</a>,
+Google's cloud-optimised copy, one global hour at a time, and starts in
+1979, the satellite era.</p>
+
+<h2>Three daily statistics from the same 24 hours</h2>
+<p>For each UTC day, the 24 hourly values from 00 to 23 UTC give three
+daily fields, each its own source in the explorer:</p>
+<table>
+  <tr><th>source</th><th>daily value</th></tr>
+  <tr><td class="mono">era5-t2m</td><td>mean of the 24 hourly values</td></tr>
+  <tr><td class="mono">era5-tmax</td><td>maximum of the same 24 values</td></tr>
+  <tr><td class="mono">era5-tmin</td><td>minimum of the same 24 values</td></tr>
+</table>
+<p>The mean is the definition Copernicus uses for its daily global
+temperature in <a href="https://pulse.climate.copernicus.eu/">Climate
+Pulse</a>. The explorer also offers the <b>diurnal range</b>, maximum
+minus minimum, computed from the two sources' sums in your browser.</p>
+<p>ERA5 has its own "maximum and minimum 2 m temperature since previous
+post-processing", but they are forecast fields, and the forecast runs
+cold: the analysed hourly value lies outside them at 15&ndash;40% of
+grid points in any hour. ECMWF recommends building daily extremes from
+the hourly analysed values, as here. Hourly sampling misses peaks
+between the hours, so the maximum is slightly low and the minimum
+slightly high against a thermometer, and the diurnal range slightly
+small. Within the record <span class="mono">tmin &le; t2m &le; tmax</span>
+always holds.</p>
+<p>Days are UTC days, as in ERA5 and Climate Pulse. In eastern
+Australia a UTC day runs from 10 am to 9 am the next morning, local
+standard time, so it holds one afternoon and one dawn, but it is not the
+9 am-to-9 am day of Bureau of Meteorology station records: compare with
+stations day by day with care. Monthly and longer statistics barely
+notice.</p>
+
+<h2>Preliminary, then final</h2>
+<p>The newest days are ERA5T, ECMWF's preliminary release, about six
+days behind real time. Final ERA5 replaces them two to three months
+later; the two usually differ little, but when a day turns final its daily
+fields are rewritten and its sums recomputed. The status page shows the
+preliminary tail in amber, and the daily files carry the status in
+their names (<span class="mono">t2m_2026-11-29_era5t.tif</span>).</p>
+
+<h2>From pixels to cells</h2>
+<p>Each daily field is summed onto <b>S2 cells at level 5</b>: 6,144
+cells worldwide, about 290 km across, the grid every trend record
+shares. Every ERA5 grid point is assigned, whole, to the one cell that
+contains it; nothing is warped or resampled. Each point is weighted by
+the cosine of its latitude, the area it represents on the 0.25&deg;
+grid, so the many points crowded near the poles count for the little
+area they cover, as in Copernicus's own global means.</p>
+<p>For each cell and day the record keeps four numbers: the point count
+<span class="mono">n</span>, the summed weight
+<span class="mono">sumw</span>, and the weighted sums
+<span class="mono">sumwx</span> and <span class="mono">sumwx2</span> of
+the temperature and its square. Sums add, so the mean and variance of
+any union of cells and days come from adding rows and taking one
+ratio: a region is a selection of cells, and its statistics are exact.
+The engine is <a href="https://github.com/hypertidy/grist">grist</a>.</p>
+
+<h2>What is checked</h2>
+<table>
+  <tr><th>check</th><th>result</th></tr>
+  <tr><td>cell sums against a direct read of the same daily file</td>
+      <td>equal (difference below 10<sup>-6</sup> &deg;C), all three statistics</td></tr>
+  <tr><td>global daily mean against Copernicus Climate Pulse</td>
+      <td>equal to its 3 decimals: 12.045 (1979-01-01), 16.334
+      (2010-07-15), 14.297 (2026-11-29, preliminary) &deg;C</td></tr>
+  <tr><td>the whole record against Climate Pulse</td>
+      <td>after every update; a final day that differs is an error</td></tr>
+  <tr><td>orientation and content, mapped</td>
+      <td>1979-01-01: hot Australia and southern Africa, cold Siberia and
+      Canada, the East Antarctic plateau in summer</td></tr>
+</table>
+
+<h2>Explorer metrics</h2>
+<p>Per cell: the <b>mean</b> over the full calendar years held; the
+<b>trend</b>, the least-squares slope of the annual means over those
+years, per decade (shown when at least 80% of the years are present);
+and the <b>anomaly</b>, the last 12 months against the 1991&ndash;2020
+mean, the normal Copernicus reports against. The selection panel
+shows monthly means of any set of cells, weighted by the area each cell
+covers.</p>
+
+<h2>Preset regions</h2>
+<p>A region is the set of cells whose centre falls in it, so its
+boundary is approximate at the 290 km cell grain.</p>
+<ul>
+  <li><b>Land</b>, <b>Ocean</b>, <b>Australia</b>, <b>Antarctica</b>:
+  by the Natural Earth 1:110m countries (Antarctica's ice shelves count
+  as ocean).</li>
+  <li><b>Australian Antarctic Territory</b>: Antarctic land cells from
+  45&deg;E to 160&deg;E, less Ad&eacute;lie Land (136&deg;E&ndash;142&deg;E).</li>
+  <li><b>Indian</b>, <b>Pacific</b>, <b>Atlantic</b> oceans: ocean
+  cells from 60&deg;S to the Arctic, divided after the IHO limits
+  (20&deg;E south of Africa, 146.9&deg;E south of Tasmania, the Cape
+  Horn meridian, the Central American isthmus, the Bering Strait). The
+  Indonesian seas, the Arafura Sea and the Gulf of Carpentaria are
+  Pacific; the Timor Sea is Indian. The Atlantic includes its marginal
+  seas (Mediterranean, Baltic, Hudson Bay).</li>
+  <li><b>Southern Ocean</b>: ocean cells south of 60&deg;S.
+  <b>Ni&ntilde;o 3.4</b>: 5&deg;S&ndash;5&deg;N, 170&deg;W&ndash;120&deg;W.</li>
+</ul>
+
+<h2>The data</h2>
+<p>Everything is public on Pawsey object storage,
+<span class="mono">https://projects.pawsey.org.au/aad-derived/trend-t2m/</span>:</p>
+<ul>
+  <li><span class="mono">sums/era5-&lt;t2m|tmax|tmin&gt;/&lt;date&gt;.parquet</span>:
+  the cell sums, one file per day. The explorer writes runnable R,
+  Python and SQL for any selection of cells.</li>
+  <li><span class="mono">daily/&lt;t2m|tmax|tmin&gt;/&lt;YYYY&gt;/</span>:
+  the daily fields as Cloud Optimized GeoTIFFs in &deg;C, on ERA5's own
+  grid, for work at the grid point.</li>
+  <li><span class="mono">catalog-&lt;var&gt;.parquet</span>,
+  <span class="mono">manifest.json</span>: which daily file each day's
+  sums came from, and what the bucket holds (the Mechanics page).</li>
+</ul>
+
+<h2>Credit</h2>
+<p>Contains modified Copernicus Climate Change Service information
+(ERA5; Hersbach et al. 2020,
+<a href="https://doi.org/10.1002/qj.3803">doi:10.1002/qj.3803</a>).
+Neither the European Commission nor ECMWF is responsible for any use
+that may be made of the Copernicus information or data it contains.
+Read from Google's ARCO-ERA5. This work uses resources of the Pawsey
+Supercomputing Research Centre, with funding from the Australian
+Government and the Government of Western Australia.</p>
+
+<footer>trend.t2m &middot; part of the
+<a href="https://australianantarcticdivision.github.io/trend/">trend family</a>
+&middot; <a href="https://github.com/mdsumner/trend.t2m">source</a></footer>
+</div></div>
+</body>
+</html>

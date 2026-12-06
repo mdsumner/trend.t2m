@@ -43,7 +43,7 @@ months later), and grist then recomputes the day.
 | Setonix, `pawsey1362` (Slurm, scrontab via the hub's `tools/scron`) | every step below, in `gdal-r-python-extras_2026-10-25.sif` |
 | Setonix scratch, `WORK` | working copies: staging, catalogs, mapping, sums, logs |
 | Acacia, `aad-derived/trend-t2m/` (public read) | home of the daily files (`daily/`), sums, mapping, catalogs, manifest |
-| GitHub, Pages | this code and (next) the site |
+| GitHub, Pages | this code and the site (`docs/`, https://mdsumner.github.io/trend.t2m/) |
 
 1. **Reduce** (`pawsey/reduce.sh` -> `pawsey/reduce_days.py`). Python 3,
    GDAL (Zarr driver with Blosc, `/vsicurl/`, COG driver) and numpy.
@@ -66,6 +66,15 @@ months later), and grist then recomputes the day.
 4. **Publish** (`pawsey/backfill.sh`). Sums, mapping, catalogs and
    `manifest.json` go to Acacia; then the whole record is checked against
    Climate Pulse.
+5. **Site** (`pawsey/site.sh` -> `pawsey/export_site.R`). R with
+   arrow, dplyr, s2, jsonlite and lubridate; no GDAL. Reads the sums and
+   catalogs in `WORK` and writes `docs/data/` in the trend kit's data
+   contract (status, daily regional series, per-cell metrics, monthly
+   means), which `site.sh` commits and pushes. The pages are the
+   family's shared kit (`docs/kit/`, synced from
+   [AustralianAntarcticDivision/trend](https://github.com/AustralianAntarcticDivision/trend)
+   with `tools/kit-sync`; the record's settings are its `t2m` entry in
+   `kit/records.js`), plus `docs/site.js` and a method page.
 
 Shared settings are in `pawsey/config.sh`. `LOCAL=1 WORK=...` runs the
 same steps on a workstation, without modules or a container.
@@ -84,7 +93,7 @@ degC, which is Climate Pulse's value.
 
 ## Setonix: first run
 
-    git clone <repo> $MYSOFTWARE/trend.t2m && cd $MYSOFTWARE/trend.t2m
+    git clone https://github.com/mdsumner/trend.t2m.git $MYSOFTWARE/trend.t2m && cd $MYSOFTWARE/trend.t2m
     bash pawsey/check_container.sh      # login node; paste the OK/FAIL lines back
     sbatch pawsey/probe.sh              # read throughput from Google Cloud -> REDUCE_WORKERS
     sbatch pawsey/onboard.sh            # grist, registry, oracle days, mapping, oracle
@@ -95,12 +104,24 @@ Read the ORACLE lines in `t2m-onboard-<jobid>.out` and look at
     sbatch pawsey/reduce.sh             # 1979 -> now; rerun until "0 days to do"
     sbatch pawsey/backfill.sh           # sums for every date, publish, Climate Pulse check
 
-After that the daily scrontab fragment (`pawsey/scrontab.txt`) keeps it
-current.
+Then the site. Its data are pushed from Setonix, unattended in the
+daily job, so first give the clone a credential that needs no prompt: a
+deploy key with write access and an SSH host alias, as the siblings
+have (a key `~/.ssh/trendt2m`; a `Host github.com-trendt2m` entry in
+`~/.ssh/config` with `HostName github.com` and that `IdentityFile`; the
+remote `git@github.com-trendt2m:mdsumner/trend.t2m.git`). Then:
+
+    sbatch pawsey/site.sh               # export docs/data, commit, push
+
+and look at `$WORK/regions.png` (the preset regions by cell centre).
+GitHub Pages serves `main` / `docs`. The daily scrontab fragment
+(`pawsey/scrontab.txt`) then keeps everything current:
+
+    scron enable 50-trend.t2m $MYSOFTWARE/trend.t2m/pawsey/scrontab.txt
+    scron diff && scron install
 
 ## Next
 
-- the site: kit, `records.js` entry, `export_site.R`, card on the hub
 - AGCD (Australia, 0.05 deg daily Tmax/Tmin) as a second source, with
   ACORN-SAT as the check on long-term trends
 - finer S2 levels over Australia, the AAT sector and the nearby Indian
