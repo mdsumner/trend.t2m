@@ -1,0 +1,26 @@
+{
+  "generated": "2026-12-07T11:00:45Z",
+  "sources": {
+    "era5-t2m": {
+      "first": "1979-01-01",
+      "last": "2026-12-01",
+      "n": 17502,
+      "gaps": [],
+      "provisional_days": 92
+    },
+    "era5-tmax": {
+      "first": "1979-01-01",
+      "last": "2026-12-01",
+      "n": 17502,
+      "gaps": [],
+      "provisional_days": 92
+    },
+    "era5-tmin": {
+      "first": "1979-01-01",
+      "last": "2026-12-01",
+      "n": 17502,
+      "gaps": [],
+      "provisional_days": 92
+    }
+  }
+}
