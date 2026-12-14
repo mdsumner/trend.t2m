@@ -1,32 +1,26 @@
 {
-  "generated": "2026-12-13T08:30:08Z",
+  "generated": "2026-12-14T08:28:17Z",
   "sources": {
     "era5-t2m": {
       "first": "1979-01-01",
-      "last": "2026-12-07",
-      "n": 17507,
-      "gaps": [
-        "2026-12-06"
-      ],
-      "provisional_days": 97
+      "last": "2026-12-08",
+      "n": 17509,
+      "gaps": [],
+      "provisional_days": 99
     },
     "era5-tmax": {
       "first": "1979-01-01",
-      "last": "2026-12-07",
-      "n": 17507,
-      "gaps": [
-        "2026-12-06"
-      ],
-      "provisional_days": 97
+      "last": "2026-12-08",
+      "n": 17509,
+      "gaps": [],
+      "provisional_days": 99
     },
     "era5-tmin": {
       "first": "1979-01-01",
-      "last": "2026-12-07",
-      "n": 17507,
-      "gaps": [
-        "2026-12-06"
-      ],
-      "provisional_days": 97
+      "last": "2026-12-08",
+      "n": 17509,
+      "gaps": [],
+      "provisional_days": 99
     }
   }
 }
