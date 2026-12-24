@@ -1,26 +1,26 @@
 {
-  "generated": "2026-12-23T08:28:42Z",
+  "generated": "2026-12-24T08:29:47Z",
   "sources": {
     "era5-t2m": {
       "first": "1979-01-01",
-      "last": "2026-12-17",
-      "n": 17518,
+      "last": "2026-12-18",
+      "n": 17519,
       "gaps": [],
-      "provisional_days": 78
+      "provisional_days": 79
     },
     "era5-tmax": {
       "first": "1979-01-01",
-      "last": "2026-12-17",
-      "n": 17518,
+      "last": "2026-12-18",
+      "n": 17519,
       "gaps": [],
-      "provisional_days": 78
+      "provisional_days": 79
     },
     "era5-tmin": {
       "first": "1979-01-01",
-      "last": "2026-12-17",
-      "n": 17518,
+      "last": "2026-12-18",
+      "n": 17519,
       "gaps": [],
-      "provisional_days": 78
+      "provisional_days": 79
     }
   }
 }
